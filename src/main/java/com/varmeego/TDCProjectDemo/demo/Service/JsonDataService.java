@@ -3,6 +3,7 @@ package com.varmeego.TDCProjectDemo.demo.Service;
 import com.varmeego.TDCProjectDemo.demo.DataModel.JSONForm;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
 
@@ -42,6 +43,12 @@ public class JsonDataService {
     {
          jsonDataRepository.setCompanyInformationFormsDeployedByNameAndType(formType,name);
 
+    }
+
+    @Transactional
+    public void deployForm(String formType, String name) {
+        setCompanyInformationFormsNotDeployed(formType);
+        setCompanyInformationFormsDeployedByNameAndType(formType, name);
     }
 
 

@@ -162,6 +162,11 @@ $("#basic").next().slideDown();
     function saveFormAction()
     {
         var saveName = $("#saveName").val();
+        if (!saveName || !String(saveName).trim()) {
+            alert('Please enter a form name before saving.');
+            return;
+        }
+        saveName = String(saveName).trim();
         var formData = JSON.parse(builder.actions.getData('json'));
 
         fetch('/api/JSONForm', {
@@ -172,42 +177,57 @@ $("#basic").next().slideDown();
           body: JSON.stringify({
             name: saveName,
             formType: "CompanyInformation",
-            formData: formData  // This is now a JSON object, not a string
+            formData: formData,  // This is now a JSON object, not a string
+            isDeployed: false
           })
-        }).then(data => {
+        }).then(response => {
+            if (!response.ok) {
+                throw new Error('Save failed');
+            }
             // Handle the successful response data here
             alert('Form:'+saveName+" saved successfully");
 
-            var newOption = $('<option></option>')
-                .attr('value', saveName)
-                .text(saveName);
-
-            // Append the new option to the select element
-            $('#companyInfo').append(newOption);
+            var exists = $('#companyInfo option').filter(function() {
+                return $(this).val() === saveName;
+            }).length > 0;
+            if (!exists) {
+                var newOption = $('<option></option>')
+                    .attr('value', saveName)
+                    .text(saveName);
+                $('#companyInfo').append(newOption);
+            }
+            $('#companyInfo').val(saveName);
+            selectedFormVersion = saveName;
 
             // You can add more logic here, such as updating the UI or redirecting the user
+          }).catch(function() {
+            alert('Failed to save form. Please try again.');
           })
 
     }
 
     function deployFormAction()
     {
-        var formData = JSON.parse(builder.actions.getData('json'));
+        if (!selectedFormVersion) {
+            alert('Please select a form version to deploy.');
+            return;
+        }
 
-        fetch('/api/deployJSONForm?formType=CompanyInformation&name='+selectedFormVersion, {
-          method: 'POST',
-          headers: {
-            'Content-Type': 'application/json'
-          },
-          body: JSON.stringify({
-            name: saveName,
-            formType: "CompanyInformation",
-            formData: formData  // This is now a JSON object, not a string
-          })
-        }).then(data => {
+        fetch('/api/deployJSONForm?formType=CompanyInformation&name='+encodeURIComponent(selectedFormVersion), {
+          method: 'POST'
+        }).then(response => {
+            if (!response.ok) {
+                throw new Error('Deploy failed');
+            }
             // Handle the successful response data here
             alert('Form:'+selectedFormVersion+" deployed successfully");
+            var liveLabel = document.getElementById('productionFormName');
+            if (liveLabel) {
+                liveLabel.textContent = selectedFormVersion;
+            }
             // You can add more logic here, such as updating the UI or redirecting the user
+          }).catch(function() {
+            alert('Failed to deploy form. Please try again.');
           })
 
     }
@@ -247,19 +267,35 @@ $("#basic").next().slideDown();
            var previewData = JSON.parse(builder.actions.getData('json'));
 
                 const previewWindow = window.open("", "Form Preview", "width=1536,height=816");
+                if (!previewWindow) {
+                    alert('Please allow pop-ups to preview the form.');
+                    return;
+                }
 
                 fetch('/previewForm', {
                   method: 'POST',
+                  headers: {
+                    'Content-Type': 'application/json'
+                  },
                   body: JSON.stringify({
                     jsonData: previewData  // This is now a JSON object, not a string
                   })
                 })
-                .then(response => response.text()) // Parse the response body as text
+                .then(response => {
+                    if (!response.ok) {
+                        throw new Error('Preview failed');
+                    }
+                    return response.text();
+                })
                 .then(data => {
 
                     previewWindow.document.open();
                     previewWindow.document.write(data);
                     previewWindow.document.close();
+                })
+                .catch(function() {
+                    previewWindow.close();
+                    alert('Failed to open form preview.');
                 });
 
 

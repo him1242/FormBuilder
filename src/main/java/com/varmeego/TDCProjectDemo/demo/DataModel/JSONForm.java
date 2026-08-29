@@ -10,7 +10,7 @@ import java.time.LocalDateTime;
 
 
 @Entity
-@Table(name = "JSONForm")
+@Table(name = "json_form")
 @EntityListeners(AuditingEntityListener.class)
 public class JSONForm {
 
