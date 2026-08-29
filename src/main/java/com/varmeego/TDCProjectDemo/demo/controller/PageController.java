@@ -2,18 +2,16 @@ package com.varmeego.TDCProjectDemo.demo.controller;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
-import com.google.gson.*;
 import com.varmeego.TDCProjectDemo.demo.DataModel.JSONForm;
 import com.varmeego.TDCProjectDemo.demo.DataModel.UserForm;
+import com.varmeego.TDCProjectDemo.demo.Service.FormFieldFilter;
 import com.varmeego.TDCProjectDemo.demo.Service.JsonDataService;
 import com.varmeego.TDCProjectDemo.demo.Service.UserDataService;
-import org.apache.catalina.User;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Controller;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.ui.Model;
 
-import java.util.Iterator;
 import java.util.List;
 
 @Controller
@@ -29,27 +27,7 @@ public class PageController {
 
         model.addAttribute("formList", formList);
 
-        List<JSONForm> deployed = jsonDataService.findDeployedFormByFormType("CompanyInformation");
-
-
-        ObjectMapper objectMapper = new ObjectMapper();
-        try {
-            // Parse JSON string into JsonNode
-            if(deployed.size()>0) {
-
-                JsonNode jsonNode = objectMapper.readTree(deployed.get(0).getData());
-                String name = jsonNode.get("name").asText();
-
-                // Print the value
-                System.out.println("Name: " + name);
-                model.addAttribute("productionFormName", name );
-            }
-            // Extract the value of the attribute "name"
-
-
-        } catch (Exception e) {
-            e.printStackTrace();
-        }
+        addProductionFormName(model);
 
         return "adminFormBuilderReviewer";
     }
@@ -60,27 +38,7 @@ public class PageController {
 
         model.addAttribute("formList", formList);
 
-        List<JSONForm> deployed = jsonDataService.findDeployedFormByFormType("CompanyInformation");
-
-
-        ObjectMapper objectMapper = new ObjectMapper();
-        try {
-            // Parse JSON string into JsonNode
-            if(deployed.size()>0) {
-
-                JsonNode jsonNode = objectMapper.readTree(deployed.get(0).getData());
-                String name = jsonNode.get("name").asText();
-
-                // Print the value
-                System.out.println("Name: " + name);
-                model.addAttribute("productionFormName", name );
-            }
-            // Extract the value of the attribute "name"
-
-
-        } catch (Exception e) {
-            e.printStackTrace();
-        }
+        addProductionFormName(model);
 
         return "adminFormBuilder";
     }
@@ -88,72 +46,13 @@ public class PageController {
 
     @GetMapping("/companyInformation")
     public String companyInformation(Model model) {
-        List<JSONForm> formList = jsonDataService.findDeployedFormByFormType("CompanyInformation");
-        if (formList.size() > 0) {
-            Gson gson = new Gson();
-            JsonObject jsonObject = JsonParser.parseString(formList.get(0).getData()).getAsJsonObject();
-            JsonArray jsonArray = jsonObject.getAsJsonArray("formData");
-
-            Iterator<JsonElement> iterator = jsonArray.iterator();
-            while (iterator.hasNext()) {
-                JsonElement field = iterator.next();
-                if (field.getAsJsonObject().has("role")) {
-                    String role = field.getAsJsonObject().get("role").getAsString();
-                    if (!role.equals("Exibitor")) {
-                        iterator.remove();
-                    }
-                }
-            }
-
-            // Convert the modified JsonObject back to a JSON string
-            String updatedJsonString = gson.toJson(jsonObject);
-
-            // Update the JSONForm object with the new JSON string
-            formList.get(0).setData(updatedJsonString);
-
-            // Pass the updated JSON string to the model attribute
-            model.addAttribute("formString", updatedJsonString);
-            model.addAttribute("imageType", "Exibitor");
-
-
-        }
-
-
+        addFilteredApplicationForm(model, "Exhibitor", "Exibitor");
         return "applicationForm";
     }
 
     @GetMapping("/companyInformationAgent")
     public String companyInformationAgent(Model model) {
-        List<JSONForm> formList = jsonDataService.findDeployedFormByFormType("CompanyInformation");
-        if (formList.size() > 0) {
-            Gson gson = new Gson();
-            JsonObject jsonObject = JsonParser.parseString(formList.get(0).getData()).getAsJsonObject();
-            JsonArray jsonArray = jsonObject.getAsJsonArray("formData");
-
-            Iterator<JsonElement> iterator = jsonArray.iterator();
-            while (iterator.hasNext()) {
-                JsonElement field = iterator.next();
-                if (field.getAsJsonObject().has("role")) {
-                    String role = field.getAsJsonObject().get("role").getAsString();
-                    if (!role.equals("Agent")) {
-                        iterator.remove();
-                    }
-                }
-            }
-
-            // Convert the modified JsonObject back to a JSON string
-            String updatedJsonString = gson.toJson(jsonObject);
-
-            // Update the JSONForm object with the new JSON string
-            formList.get(0).setData(updatedJsonString);
-
-            // Pass the updated JSON string to the model attribute
-            model.addAttribute("formString", updatedJsonString);
-            model.addAttribute("imageType", "Agent");
-
-        }
-
-
+        addFilteredApplicationForm(model, "Agent", "Agent");
         return "applicationForm";
     }
 
@@ -164,6 +63,8 @@ public class PageController {
         List<UserForm> formList =userDataService.findByName(formName);
         if(formList.size()>0) {
             model.addAttribute("formString", formList.get(0).getData());
+        } else {
+            model.addAttribute("formString", "{}");
         }
 
 
@@ -185,9 +86,40 @@ public class PageController {
     @PostMapping("/previewForm")
     public String previewForm(Model model, @RequestBody String jsonData) {
 
-        model.addAttribute("formString", jsonData);
+        model.addAttribute("formString", jsonData != null && !jsonData.isBlank() ? jsonData : "{}");
 
         return "previewForm";
+    }
+
+    private void addProductionFormName(Model model) {
+        List<JSONForm> deployed = jsonDataService.findDeployedFormByFormType("CompanyInformation");
+
+        ObjectMapper objectMapper = new ObjectMapper();
+        try {
+            if(deployed.size()>0) {
+
+                JsonNode jsonNode = objectMapper.readTree(deployed.get(0).getData());
+                String name = jsonNode.get("name").asText();
+
+                System.out.println("Name: " + name);
+                model.addAttribute("productionFormName", name );
+            }
+
+        } catch (Exception e) {
+            e.printStackTrace();
+        }
+    }
+
+    private void addFilteredApplicationForm(Model model, String role, String imageType) {
+        List<JSONForm> formList = jsonDataService.findDeployedFormByFormType("CompanyInformation");
+        if (formList.size() > 0) {
+            String updatedJsonString = FormFieldFilter.filterByRole(formList.get(0).getData(), role);
+            formList.get(0).setData(updatedJsonString);
+            model.addAttribute("formString", updatedJsonString);
+        } else {
+            model.addAttribute("formString", "{}");
+        }
+        model.addAttribute("imageType", imageType);
     }
 
 }

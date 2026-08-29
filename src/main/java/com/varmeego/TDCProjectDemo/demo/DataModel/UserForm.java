@@ -10,7 +10,7 @@ import java.time.LocalDateTime;
 
 
 @Entity
-@Table(name = "UserForm")
+@Table(name = "user_form")
 @EntityListeners(AuditingEntityListener.class)
 public class UserForm {
 

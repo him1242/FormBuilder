@@ -104,7 +104,7 @@
 
             <!--            <button id="toggle-panel-button" class="toolbar-button" onclick="togglePanel()">Hide Panel</button>-->
             Live Version:
-            <span th:text="${productionFormName}" style="color:red; margin-right: 10px;">Default Form Name</span>
+            <span id="productionFormName" th:text="${productionFormName}" style="color:red; margin-right: 10px;">Default Form Name</span>
 
             <button id="deploy" class="toolbar-button" onclick="deployFormAction()">Deploy</button>
             <select id="companyInfo" name="companyInfo" onchange="handleSelectChange(event)">
